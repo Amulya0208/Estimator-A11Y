@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Accessibility Testing Estimator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+/* ── SKIP LINK ── */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 0;
+  background: var(--accent);
+  color: #fff;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 999;
+  border-radius: 0 0 var(--radius-sm) 0;
+  transition: top 0.15s;
+  text-decoration: none;
+}
+.skip-link:focus { top: 0; }
+:root {
+  --bg: #F5F4F1;
+  --surface: #FFFFFF;
+  --surface2: #F0EFEc;
+  --border: #E2E0DA;
+  --border-med: #CCC9C0;
+  --text: #1A1916;
+  --text-sec: #6B6860;
+  --text-ter: #9C9A94;
+  --accent: #2A6EBB;
+  --accent-light: #EAF1FA;
+  --accent-dark: #1D4F88;
+  --green: #1D9E75;
+  --green-light: #E6F7F1;
+  --amber: #D97706;
+  --amber-light: #FEF3C7;
+  --red: #D85A30;
+  --red-light: #FDF0EB;
+  --blue: #378ADD;
+  --blue-light: #EBF4FF;
+  --purple: #7C3AED;
+  --purple-light: #EDE9FE;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.05);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.05);
+  --shadow-lg: 0 10px 30px rgba(0,0,0,0.1), 0 4px 8px rgba(0,0,0,0.06);
+  --radius: 10px;
+  --radius-sm: 6px;
+  --radius-lg: 14px;
+  --font: 'DM Sans', sans-serif;
+  --mono: 'DM Mono', monospace;
+  --sidebar-w: 260px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: var(--sidebar-w);
+  min-height: 100vh;
+  background: var(--text);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  position: fixed;
+  left: 0; top: 0;
+  z-index: 100;
+  transition: transform 0.3s;
+}
+
+.sidebar-header {
+  padding: 24px 20px 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.sidebar-logo {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+
+.sidebar-tagline {
+  font-size: 11px;
+  color: rgba(255,255,255,0.4);
+  letter-spacing: 0.02em;
+}
+
+.sidebar-section {
+  padding: 16px 12px 8px;
+}
+
+.sidebar-section-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.3);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0 8px;
+  margin-bottom: 6px;
+}
+
+.new-est-btn {
+  width: 100%;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: var(--font);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.15s;
+  margin-bottom: 12px;
+}
+.new-est-btn:hover { background: var(--accent-dark); }
+.new-est-btn svg { flex-shrink: 0; }
+
+.history-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 12px 12px;
+}
+
+.history-item {
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  cursor: pointer;
+  margin-bottom: 4px;
+  transition: background 0.12s;
+  position: relative;
+  border: 1px solid transparent;
+}
+.history-item:hover { background: rgba(255,255,255,0.06); }
+.history-item.active {
+  background: rgba(42,110,187,0.25);
+  border-color: rgba(42,110,187,0.5);
+}
+.hist-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255,255,255,0.85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+.hist-meta {
+  font-size: 11px;
+  color: rgba(255,255,255,0.35);
+  margin-top: 2px;
+}
+.hist-delete {
+  position: absolute;
+  right: 8px; top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: rgba(255,255,255,0.2);
+  cursor: pointer;
+  padding: 3px 5px;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.12s, color 0.12s;
+}
+.history-item:hover .hist-delete { opacity: 1; }
+.hist-delete:hover { color: var(--red) !important; }
+
+.no-history {
+  font-size: 12px;
+  color: rgba(255,255,255,0.25);
+  text-align: center;
+  padding: 24px 12px;
+  line-height: 1.6;
+}
+
+/* ── MAIN ── */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  box-shadow: var(--shadow-sm);
+}
+
+.topbar-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.topbar-sub {
+  font-size: 12px;
+  color: var(--text-sec);
+  margin-left: 10px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.content {
+  padding: 28px;
+  flex: 1;
+}
+
+/* ── TABS ── */
+.tabs-row {
+  display: flex;
+  gap: 2px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 4px;
+  margin-bottom: 24px;
+  width: fit-content;
+}
+
+.tab {
+  padding: 7px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: var(--font);
+  color: var(--text-sec);
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.01em;
+}
+.tab:hover { color: var(--text); background: rgba(0,0,0,0.04); }
+.tab.active {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ── CARDS ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-title {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-sec);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-title-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: inline-block;
+}
+
+/* ── FORM ── */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+
+label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-sec);
+  letter-spacing: 0.03em;
+}
+
+input, select, textarea {
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 11px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  width: 100%;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(42,110,187,0.1);
+}
+input[readonly] {
+  background: var(--surface2);
+  color: var(--text-sec);
+  cursor: default;
+  font-family: var(--mono);
+}
+input::placeholder { color: var(--text-ter); }
+
+/* ── METRICS ── */
+.metrics-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.metric {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.metric-label { font-size: 11px; color: var(--text-sec); margin-bottom: 5px; font-weight: 500; }
+.metric-val { font-size: 22px; font-weight: 600; color: var(--text); font-family: var(--mono); }
+.metric-sub { font-size: 11px; color: var(--text-ter); margin-top: 3px; }
+
+/* ── COMPONENT CARDS ── */
+.comp-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.15s;
+}
+.comp-card:hover { box-shadow: var(--shadow-md); }
+
+.comp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.comp-name-input {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  color: var(--text) !important;
+  width: 220px !important;
+  outline: none;
+}
+.comp-name-input:focus { border-bottom: 1.5px solid var(--accent) !important; border-radius: 0 !important; }
+
+.badge {
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  background: var(--accent-light);
+  color: var(--accent);
+  font-weight: 600;
+  font-family: var(--mono);
+}
+
+/* ── COMPLEXITY BOXES ── */
+.complexity-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+
+.complexity-box {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  background: var(--surface);
+}
+.simple-col { border-top: 3px solid var(--green); }
+.medium-col { border-top: 3px solid var(--blue); }
+.complex-col { border-top: 3px solid var(--red); }
+
+.complexity-title { font-size: 12px; font-weight: 600; margin-bottom: 2px; }
+.complexity-formula { font-size: 11px; color: var(--text-ter); margin-bottom: 10px; font-family: var(--mono); }
+.complexity-total {
+  font-size: 13px; font-weight: 600; color: var(--text);
+  margin-top: 8px; padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-family: var(--mono);
+}
+
+.divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+.addl-section {
+  background: var(--surface2);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-top: 12px;
+}
+.addl-title {
+  font-size: 11px; font-weight: 600;
+  color: var(--text-sec);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+/* ── BUTTONS ── */
+.btn-primary {
+  background: var(--text);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 9px 20px;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: opacity 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.btn-primary:hover { opacity: 0.82; }
+
+.btn-secondary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border-med);
+  border-radius: var(--radius-sm);
+  padding: 9px 18px;
+  font-size: 13px;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: background 0.12s;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.btn-secondary:hover { background: var(--surface2); }
+
+.btn-add {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: var(--font);
+  cursor: pointer;
+  padding: 4px 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.btn-add:hover { color: var(--accent-dark); }
+
+.btn-remove {
+  font-size: 11px;
+  color: var(--red);
+  background: none;
+  border: 1px solid rgba(216,90,48,0.25);
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: background 0.12s;
+}
+.btn-remove:hover { background: var(--red-light); }
+
+/* ── SUMMARY TABLE ── */
+.summary-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  table-layout: fixed;
+}
+.summary-tbl th {
+  text-align: left;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-sec);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+.summary-tbl td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  word-break: break-word;
+  font-size: 13px;
+}
+.summary-tbl tr:last-child td { border-bottom: none; }
+.total-row td {
+  font-weight: 600;
+  background: var(--surface2);
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+/* ── STATUS ── */
+.xstatus {
+  font-size: 12px;
+  color: var(--green);
+  margin-left: 12px;
+  display: none;
+  font-weight: 500;
+}
+
+/* ── SAVE BANNER ── */
+.save-banner {
+  background: var(--green-light);
+  border: 1px solid rgba(29,158,117,0.25);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  font-size: 13px;
+  color: var(--green);
+  font-weight: 500;
+  margin-bottom: 16px;
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── UNSAVED BADGE ── */
+.unsaved-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+  display: inline-block;
+  margin-left: 6px;
+}
+
+/* ── MODAL ── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.35);
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(2px);
+}
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  padding: 28px 32px;
+  min-width: 380px;
+  max-width: 420px;
+  box-shadow: var(--shadow-lg);
+  animation: modalIn 0.2s ease;
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(-10px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.modal-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.modal-sub {
+  font-size: 13px;
+  color: var(--text-sec);
+  margin-bottom: 20px;
+}
+.modal-field { margin-bottom: 14px; }
+.modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+
+/* ── INFO ROW ── */
+.computed-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+}
+.computed-row:last-child { border-bottom: none; }
+.computed-label { font-size: 13px; color: var(--text-sec); }
+.computed-val { font-size: 13px; font-weight: 500; color: var(--text); font-family: var(--mono); }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 10px; }
+
+/* ── ACCESSIBILITY ── */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* ── FIELD ERROR ── */
+.field-error {
+  font-size: 11px; color: var(--red); display: none; margin-top: 3px; font-weight: 500;
+}
+.input-error {
+  border-color: var(--red) !important;
+  box-shadow: 0 0 0 3px rgba(216,90,48,0.12) !important;
+}
+
+/* ── SECTION DIVIDER ── */
+.section-divider {
+  display: flex; align-items: center; gap: 14px;
+  margin: 20px 0 16px;
+}
+.section-divider-label {
+  font-size: 11px; font-weight: 600;
+  color: var(--text-sec);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.section-divider-line {
+  flex: 1; height: 1px;
+  background: var(--border);
+}
+
+/* ── POC SECTION ── */
+.poc-card {
+  background: var(--accent-light);
+  border: 1px solid rgba(42,110,187,0.2);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  margin-bottom: 16px;
+}
+
+/* ── SECTION TYPE SELECTOR PILLS ── */
+.section-type-selector {
+  display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap;
+}
+.type-pill {
+  font-size: 12px; font-weight: 600; font-family: var(--font);
+  border: 1.5px solid var(--border-med); border-radius: 20px;
+  padding: 4px 13px; cursor: pointer; background: var(--surface2);
+  color: var(--text-sec); transition: all 0.13s;
+}
+.type-pill:hover { background: var(--surface); color: var(--text); }
+.type-pill.active-components { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+.type-pill.active-pages { background: var(--green-light); color: var(--green); border-color: var(--green); }
+.type-pill.active-mobile { background: var(--purple-light); color: var(--purple); border-color: var(--purple); }
+
+/* ── SECTION TYPE BANNER ── */
+.section-type-banner {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 14px; border-radius: var(--radius-sm);
+  margin-bottom: 16px; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.05em; text-transform: uppercase;
+}
+.section-type-banner.type-components { background: var(--accent-light); color: var(--accent); border: 1px solid rgba(42,110,187,0.25); }
+.section-type-banner.type-pages { background: var(--green-light); color: var(--green); border: 1px solid rgba(29,158,117,0.25); }
+.section-type-banner.type-mobile { background: var(--purple-light); color: var(--purple); border: 1px solid rgba(124,58,237,0.25); }
+
+/* ── FTE HIGHLIGHT METRIC ── */
+.metric-fte {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
+  border: none; border-radius: var(--radius); padding: 16px 18px;
+  box-shadow: 0 4px 14px rgba(42,110,187,0.3);
+}
+.metric-fte .metric-label { color: rgba(255,255,255,0.75); font-size: 11px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px; }
+.metric-fte .metric-val { color: #fff; font-size: 28px; font-weight: 700; }
+.metric-fte .metric-sub { color: rgba(255,255,255,0.6); font-size: 11px; margin-top: 4px; }
+
+/* ── FTE DETAILS SECTION ── */
+.fte-details-section {
+  background: linear-gradient(135deg, rgba(42,110,187,0.06) 0%, rgba(42,110,187,0.02) 100%);
+  border: 1.5px solid rgba(42,110,187,0.2);
+  border-radius: var(--radius-lg); padding: 18px; margin-top: 14px;
+}
+.fte-details-title {
+  font-size: 12px; font-weight: 700; color: var(--accent);
+  letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 14px;
+  display: flex; align-items: center; gap: 8px;
+}
+.fte-details-title::before {
+  content: ''; display: inline-block; width: 8px; height: 8px;
+  border-radius: 50%; background: var(--accent);
+}
+.fte-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.fte-stat {
+  background: #fff; border-radius: var(--radius); padding: 12px 14px;
+  border: 1px solid rgba(42,110,187,0.15); text-align: center;
+}
+.fte-stat-val { font-size: 20px; font-weight: 700; color: var(--accent); font-family: var(--mono); }
+.fte-stat-label { font-size: 10px; color: var(--text-sec); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; margin-top: 4px; }
+
+/* ── COMPONENTS ONLY BOX ── */
+.components-only-box {
+  background: var(--accent-light); border: 1px solid rgba(42,110,187,0.2);
+  border-radius: var(--radius); padding: 18px; margin-bottom: 14px;
+}
+.components-only-box .field label { color: var(--accent-dark); }
+
+/* ── OPTIMIZE BUTTON ── */
+.btn-optimize {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #fff; border: none; border-radius: var(--radius-sm);
+  padding: 8px 16px; font-size: 12px; font-weight: 700;
+  font-family: var(--font); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: opacity 0.15s, transform 0.1s; letter-spacing: 0.02em;
+  box-shadow: 0 2px 8px rgba(217,119,6,0.35); white-space: nowrap;
+}
+.btn-optimize:hover { opacity: 0.88; transform: translateY(-1px); }
+.btn-optimize:active { transform: translateY(0); }
+.btn-optimize svg { flex-shrink: 0; }
+
+/* ── COMP HEADER ACTIONS ── */
+.comp-header-right { display: flex; align-items: center; gap: 10px; }
+
+/* ── MODE TOGGLE ── */
+.mode-toggle-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-sm);
+}
+.mode-toggle-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-sec);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.mode-toggle-options {
+  display: flex;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
+.mode-btn {
+  padding: 6px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: var(--font);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-sec);
+  transition: all 0.15s;
+}
+.mode-btn.active-manual {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+}
+.mode-btn.active-auto {
+  background: var(--amber);
+  color: #fff;
+  box-shadow: var(--shadow-sm);
+}
+.mode-badge {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-weight: 600;
+  font-family: var(--mono);
+  margin-left: auto;
+}
+.mode-badge-manual {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+.mode-badge-auto {
+  background: var(--amber-light);
+  color: var(--amber);
+}
+
+/* ── AUTOMATION SIMPLE VIEW ── */
+.auto-view {
+  padding: 20px 0 6px;
+}
+
+/* ── FILTER BUTTONS ── */
+.filter-btn {
+  font-size: 12px; font-weight: 600; font-family: var(--font);
+  border: 1.5px solid var(--border-med); border-radius: 20px;
+  padding: 5px 14px; cursor: pointer; background: var(--surface2);
+  color: var(--text-sec); transition: all 0.13s;
+}
+.filter-btn:hover { background: var(--surface); color: var(--text); }
+.active-filter { background: var(--text); color: #fff !important; border-color: var(--text); }
+.auto-info-box {
+  background: var(--amber-light);
+  border: 1px solid rgba(217,119,6,0.2);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  font-size: 12px;
+  color: var(--amber);
+  font-weight: 500;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+</style>
+</head>
+<body>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" aria-label="Estimations navigation">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">A11y Estimator</div>
+    <div class="sidebar-tagline">Accessibility Testing Tool</div>
+  </div>
+  <div class="sidebar-section">
+    <button class="new-est-btn" onclick="newEstimation()" aria-label="Create a new estimation">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+      New Estimation
+    </button>
+    <div class="sidebar-section-label" id="saved-estimations-label">Saved Estimations</div>
+  </div>
+  <div class="history-list" id="history-list" role="list" aria-labelledby="saved-estimations-label">
+    <div class="no-history" id="no-history-msg" role="status">No saved estimations yet.<br/>Fill in the form and click Save.</div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main" role="main" id="main-content">
+  <header class="topbar">
+    <div style="display:flex;align-items:center">
+      <h1 class="topbar-title" id="topbar-title" style="font-size:15px;font-weight:600">New Estimation</h1>
+      <span class="topbar-sub" id="topbar-sub" aria-live="polite"></span>
+      <span class="unsaved-dot" id="unsaved-dot" style="display:none" aria-label="Unsaved changes" role="img"></span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn-secondary" onclick="exportExcel()" aria-label="Export estimation to Excel">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><rect x="1" y="1" width="12" height="12" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M4 5l2 2-2 2M7.5 9H10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        Export Excel
+      </button>
+      <span class="xstatus" id="export-status">✓ Exported!</span>
+      <button class="btn-secondary" onclick="saveEstimation()" aria-label="Save current estimation">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 2h8l2 2v8a1 1 0 01-1 1H3a1 1 0 01-1-1V2z" stroke="currentColor" stroke-width="1.3"/><path d="M4 2v4h6V2" stroke="currentColor" stroke-width="1.3"/><rect x="4" y="8" width="6" height="3" rx="0.5" stroke="currentColor" stroke-width="1.3"/></svg>
+        Save
+      </button>
+    </div>
+  </header>
+
+  <div class="content">
+    <div id="save-banner" class="save-banner">
+      <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="7.5" cy="7.5" r="6.5" stroke="#1D9E75" stroke-width="1.4"/><path d="M4.5 7.5l2 2 4-4" stroke="#1D9E75" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span id="save-banner-msg">Estimation saved successfully.</span>
+    </div>
+
+    <div class="tabs-row" role="tablist" aria-label="Estimation sections">
+      <button class="tab active" role="tab" aria-selected="true" aria-controls="tab-scope" id="tab-btn-scope" onclick="switchTab('scope')">Scope</button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="tab-estimation" id="tab-btn-estimation" onclick="switchTab('estimation')">Estimation</button>
+      <button class="tab" role="tab" aria-selected="false" aria-controls="tab-summary" id="tab-btn-summary" onclick="switchTab('summary')">Summary</button>
+    </div>
+
+    <!-- SCOPE TAB -->
+    <div id="tab-scope" class="panel active">
+
+      <!-- POC Card -->
+      <div class="poc-card">
+        <div class="card-title"><span class="card-title-dot" style="background:var(--accent)"></span>Point of Contact</div>
+        <div class="grid2">
+          <div class="field">
+            <label>POC Name</label>
+            <input type="text" id="poc-name" placeholder="e.g. Priya Sharma" oninput="markUnsaved()" />
+          </div>
+          <div class="field">
+            <label>POC Email</label>
+            <input type="email" id="poc-email" placeholder="e.g. priya@company.com" oninput="markUnsaved()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Project Scope -->
+      <div class="card">
+        <div class="card-title"><span class="card-title-dot"></span>Project Scope</div>
+        <div class="grid2">
+          <div class="field"><label>Scope</label>
+            <select id="scope-type" onchange="markUnsaved()">
+              <option>Web</option><option>Mobile</option><option>Desktop</option><option>Web & Mobile</option>
+            </select>
+          </div>
+          <div class="field"><label>Type of Application</label>
+            <input type="text" id="app-type" placeholder="e.g. E-commerce Portal" oninput="markUnsaved()" />
+          </div>
+          <div class="field"><label>Devices</label>
+            <input type="text" id="devices" placeholder="e.g. Desktop, iOS, Android" oninput="markUnsaved()" />
+          </div>
+          <div class="field"><label>OS / Browser for Audit</label>
+            <input type="text" id="os-browser" placeholder="e.g. Chrome, Firefox, Safari" oninput="markUnsaved()" />
+          </div>
+          <div class="field"><label># Site Nos</label>
+            <input type="number" id="site-nos" value="1" min="1" oninput="markUnsaved()" />
+          </div>
+          <div class="field"><label>Unique Pages to be Tested</label>
+            <input type="number" id="unique-pages" placeholder="e.g. 200" oninput="markUnsaved()" />
+          </div>
+          <div class="field"><label>Standard to be Audited</label>
+            <select id="wcag-standard" onchange="markUnsaved()">
+              <option>WCAG 2.2 A &amp; AA</option>
+              <option>WCAG 2.1 A &amp; AA</option>
+              <option>WCAG 2.0 A &amp; AA</option>
+              <option>WCAG 2.2 AAA</option>
+              <option>Section 508</option>
+            </select>
+          </div>
+          <div class="field"><label>Language Used</label>
+            <input type="text" id="language" value="English" oninput="markUnsaved()" />
+          </div>
+          <div class="field"><label>Duration (Weeks)</label>
+            <input type="number" id="duration-weeks" placeholder="e.g. 10" min="1" oninput="markUnsaved()" />
+          </div>
+          <div class="field"><label>Methodology</label>
+            <select id="methodology" onchange="markUnsaved()">
+              <option>Manual Audit</option>
+              <option>Automated Audit</option>
+              <option>Manual + Automated</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ESTIMATION TAB -->
+    <div id="tab-estimation" class="panel">
+
+      <!-- Mode Toggle Bar -->
+      <div class="mode-toggle-bar">
+        <span class="mode-toggle-label">Testing Mode</span>
+        <div class="mode-toggle-options">
+          <button class="mode-btn active-manual" id="btn-manual" onclick="setMode('manual')">&#9881; Manual</button>
+          <button class="mode-btn" id="btn-auto" onclick="setMode('automation')">&#9889; Automation</button>
+        </div>
+        <span class="mode-badge mode-badge-manual" id="mode-badge">Manual Mode</span>
+      </div>
+
+      <!-- Manual mode: header with Add Section buttons + filter -->
+      <div id="manual-header" style="margin-bottom:16px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+          <div style="font-size:14px;font-weight:600;color:var(--text)">Estimator Sections</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn-add" onclick="addSection('Components')" aria-label="Add Components section">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              Add Components
+            </button>
+            <button class="btn-add" style="color:var(--green)" onclick="addSection('Pages')" aria-label="Add Pages section">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              Add Pages
+            </button>
+            <button class="btn-add" style="color:var(--purple)" onclick="addSection('Mobile')" aria-label="Add Mobile Screens section">
+              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              Add Mobile Screens
+            </button>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap" role="group" aria-label="Filter sections by type">
+          <button id="filter-all" class="filter-btn active-filter" onclick="setSectionFilter('all')" aria-pressed="true">All Sections</button>
+          <button id="filter-components" class="filter-btn" onclick="setSectionFilter('Components')" aria-pressed="false">🧩 Components</button>
+          <button id="filter-pages" class="filter-btn" onclick="setSectionFilter('Pages')" aria-pressed="false">📄 Pages</button>
+          <button id="filter-mobile" class="filter-btn" onclick="setSectionFilter('Mobile')" aria-pressed="false">📱 Mobile</button>
+        </div>
+      </div>
+
+      <!-- Automation mode: info header -->
+      <div id="auto-header" style="display:none;margin-bottom:16px">
+        <div class="auto-info-box" role="note">
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none" aria-hidden="true"><circle cx="7.5" cy="7.5" r="6.5" stroke="#D97706" stroke-width="1.4"/><path d="M7.5 4v4M7.5 10v1" stroke="#D97706" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Automation effort = (Total pages × 9 hrs) × 20%. Enter the total number of web pages to test.
+        </div>
+      </div>
+
+      <div id="components-list"></div>
+    </div>
+
+    <!-- SUMMARY TAB -->
+    <div id="tab-summary" class="panel">
+      <div class="metrics-row" id="summary-metrics"></div>
+
+      <!-- Manual Effort Table -->
+      <div class="card" style="overflow-x:auto;padding:0;margin-bottom:20px">
+        <div style="padding:16px 20px 12px;border-bottom:1px solid var(--border)">
+          <div class="card-title" style="margin-bottom:0"><span class="card-title-dot"></span>Manual Effort Summary</div>
+        </div>
+        <table class="summary-tbl" role="table" aria-label="Manual effort summary">
+          <thead>
+            <tr>
+              <th style="width:15%" scope="col">Component</th>
+              <th style="width:9%" scope="col">Device</th>
+              <th style="width:8%" scope="col">Language</th>
+              <th style="width:7%" scope="col">Simple</th>
+              <th style="width:7%" scope="col">Medium</th>
+              <th style="width:7%" scope="col">Complex</th>
+              <th style="width:8%" scope="col">Total Pages</th>
+              <th style="width:7%" scope="col">Browsers</th>
+              <th style="width:6%" scope="col">FTE</th>
+              <th style="width:8%" scope="col">Duration</th>
+              <th style="width:9%" scope="col">Effort (hrs)</th>
+              <th style="width:9%" scope="col">Effort (PDs)</th>
+            </tr>
+          </thead>
+          <tbody id="summary-body"></tbody>
+        </table>
+      </div>
+
+      <!-- Automation Effort Table (only shown when automation effort is calculated) -->
+      <div class="card" id="auto-summary-card" style="overflow-x:auto;padding:0;margin-bottom:20px;display:none">
+        <div style="padding:16px 20px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px">
+          <div class="card-title" style="margin-bottom:0"><span class="card-title-dot" style="background:var(--amber)"></span>Automation Effort Summary</div>
+          <span style="font-size:11px;color:var(--amber);font-weight:600;padding:2px 8px;background:var(--amber-light);border-radius:12px">⚡ (Web Pages × 9h) × 20%</span>
+        </div>
+        <table class="summary-tbl" role="table" aria-label="Automation effort summary">
+          <thead>
+            <tr>
+              <th scope="col">Section</th>
+              <th scope="col">Type</th>
+              <th scope="col">Language</th>
+              <th scope="col">Total Pages/Screens</th>
+              <th scope="col">Auto Hrs (20%)</th>
+              <th scope="col">FTE</th>
+              <th scope="col">Duration</th>
+              <th scope="col">Effort (hrs)</th>
+              <th scope="col">Effort (PDs)</th>
+            </tr>
+          </thead>
+          <tbody id="auto-summary-body"></tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- SAVE MODAL -->
+<div class="modal-overlay" id="save-modal" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
+  <div class="modal" style="min-width:420px;max-width:480px">
+    <div class="modal-title" id="save-modal-title">Save Estimation</div>
+    <div class="modal-sub">All fields are required to save.</div>
+
+    <div class="modal-field">
+      <div class="field">
+        <label>Estimation Name <span style="color:var(--red)">*</span></label>
+        <input type="text" id="modal-est-name" placeholder="e.g. Client Portal – Q3 Audit" oninput="clearFieldError('modal-est-name')" />
+        <span class="field-error" id="err-est-name">Please enter an estimation name.</span>
+      </div>
+    </div>
+
+    <div class="modal-field">
+      <div class="field">
+        <label>Created By <span style="color:var(--red)">*</span></label>
+        <input type="text" id="modal-created-by" placeholder="e.g. Priya Sharma" oninput="clearFieldError('modal-created-by')" />
+        <span class="field-error" id="err-created-by">Please enter the creator's name.</span>
+      </div>
+    </div>
+
+    <div class="modal-field">
+      <div class="field">
+        <label>Created By Email <span style="color:var(--red)">*</span></label>
+        <input type="email" id="modal-created-email" placeholder="e.g. priya@company.com" oninput="clearFieldError('modal-created-email')" />
+        <span class="field-error" id="err-created-email">Please enter a valid email address.</span>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="confirmSave()">Save Estimation</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEW ESTIMATION CONFIRM MODAL -->
+<div class="modal-overlay" id="new-modal" role="dialog" aria-modal="true" aria-labelledby="new-modal-title">
+  <div class="modal">
+    <div class="modal-title" id="new-modal-title">Start New Estimation</div>
+    <div class="modal-sub">Unsaved changes will be lost. Would you like to save the current estimation first?</div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeNewModal()" aria-label="Cancel and return to current estimation">Cancel</button>
+      <button class="btn-secondary" onclick="discardAndNew()" aria-label="Discard changes and start new estimation">Discard & Start New</button>
+      <button class="btn-primary" onclick="saveAndNew()" aria-label="Save current estimation then start new">Save First</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── CONSTANTS ───
+var WEEKLY_HOURS = 45;
+var SIMPLE_HRS = 7;
+var MEDIUM_HRS = 8;
+var COMPLEX_HRS = 11;
+var COMPONENT_HRS = 2; // hrs per component
+
+// ─── STATE ───
+var components = [];
+
+var estimations = JSON.parse(localStorage.getItem('a11y_estimations') || '[]');
+var currentEstId = null;
+var isUnsaved = false;
+var pendingNewAction = null;
+var currentMode = 'manual'; // 'manual' or 'automation'
+var autoPages = 0; // total pages for automation mode
+
+// ─── CALC ───
+function calc(c) {
+  var isComponents = c.sectionType === 'Components';
+  var isMobile = c.sectionType === 'Mobile';
+  var simpleHrs, mediumHrs, complexHrs, totalPages, initialHrs;
+
+  if (isComponents) {
+    var n = c.numComponents || 0;
+    simpleHrs = 0; mediumHrs = 0; complexHrs = 0;
+    totalPages = n;
+    initialHrs = n * COMPONENT_HRS;
+  } else if (isMobile) {
+    var screens = c.totalScreens || 0;
+    simpleHrs = 0; mediumHrs = 0; complexHrs = 0;
+    totalPages = screens;
+    initialHrs = screens * 6; // 6 hrs per screen
+  } else {
+    simpleHrs = c.simplePages * SIMPLE_HRS;
+    mediumHrs = c.mediumPages * MEDIUM_HRS;
+    complexHrs = c.complexPages * COMPLEX_HRS;
+    totalPages = c.simplePages + c.mediumPages + c.complexPages;
+    initialHrs = simpleHrs + mediumHrs + complexHrs;
+  }
+
+  // Apply 20% optimization if flagged
+  if (c.optimized) initialHrs = initialHrs * 0.8;
+
+  var addlBrowserHrs = c.addlBrowsers * initialHrs;
+  var grandTotal = initialHrs + addlBrowserHrs;
+  var months = c.weeks / 4;
+  var fte = grandTotal / ((WEEKLY_HOURS * 0.85) * c.weeks);
+  var effortHrs = 167 * fte * months;
+  var effortPDs = effortHrs / 9;
+  return {simpleHrs, mediumHrs, complexHrs, totalPages, initialHrs, addlBrowserHrs, grandTotal, months, fte, effortHrs, effortPDs};
+}
+
+function r2(n){return Math.round(n*100)/100;}
+function r0(n){return Math.round(n);}
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');}
+
+// ─── UNSAVED ───
+function markUnsaved() {
+  isUnsaved = true;
+  document.getElementById('unsaved-dot').style.display = 'inline-block';
+}
+
+// ─── MODE ───
+function setMode(mode) {
+  currentMode = mode;
+  var isAuto = mode === 'automation';
+
+  // Toggle button styles
+  document.getElementById('btn-manual').className = 'mode-btn' + (isAuto ? '' : ' active-manual');
+  document.getElementById('btn-auto').className = 'mode-btn' + (isAuto ? ' active-auto' : '');
+
+  // Badge
+  var badge = document.getElementById('mode-badge');
+  badge.textContent = isAuto ? 'Automation Mode' : 'Manual Mode';
+  badge.className = 'mode-badge ' + (isAuto ? 'mode-badge-auto' : 'mode-badge-manual');
+
+  // Show/hide headers
+  document.getElementById('manual-header').style.display = isAuto ? 'none' : 'flex';
+  document.getElementById('auto-header').style.display = isAuto ? 'block' : 'none';
+
+  markUnsaved();
+  renderComponents();
+}
+
+// Automation calculation: (Total pages * 9 hrs) * 20%
+function calcAuto(totalPages, weeks, addlBrowsers) {
+  var grandTotal = totalPages * 9 * 0.20; // (pages * 9hrs) * 20%
+  var months = weeks / 4;
+  var fte = grandTotal / ((WEEKLY_HOURS * 0.85) * weeks);
+  var effortHrs = 167 * fte * months;
+  var effortPDs = effortHrs / 9;
+  return { totalPages, grandTotal, months, fte, effortHrs, effortPDs };
+}
+
+// ─── TABS ───
+function switchTab(t) {
+  var tabNames = ['scope','estimation','summary'];
+  document.querySelectorAll('.tab').forEach(function(el, i) {
+    var isActive = tabNames[i] === t;
+    el.classList.toggle('active', isActive);
+    el.setAttribute('aria-selected', isActive ? 'true' : 'false');
+  });
+  document.querySelectorAll('.panel').forEach(function(el) {
+    el.classList.remove('active');
+    el.setAttribute('hidden', '');
+  });
+  var activePanel = document.getElementById('tab-' + t);
+  if (activePanel) { activePanel.classList.add('active'); activePanel.removeAttribute('hidden'); }
+  if (t === 'summary') renderSummary();
+}
+
+// ─── COMPONENTS ───
+function addSection(type) {
+  var defaultName = type === 'Components' ? 'New Components' : type === 'Pages' ? 'New Pages' : 'New Mobile Screens';
+  components.push({
+    name: defaultName, sectionType: type,
+    sites:1, numComponents: type==='Components'?10:0,
+    totalScreens: type==='Mobile'?10:0,
+    simplePages: type==='Pages'?10:0,
+    mediumPages: type==='Pages'?5:0,
+    complexPages: type==='Pages'?2:0,
+    totalPagesInput: 0,
+    weeks:4, addlBrowsers:1, language:'English', comments:'', optimized:false
+  });
+  markUnsaved();
+  renderComponents();
+}
+
+function updateSectionType(i, type) {
+  components[i].sectionType = type;
+  if (type === 'Components') {
+    components[i].numComponents = components[i].numComponents || 10;
+    components[i].simplePages = 0; components[i].mediumPages = 0; components[i].complexPages = 0;
+    components[i].totalScreens = 0;
+  } else if (type === 'Mobile') {
+    components[i].totalScreens = components[i].totalScreens || 10;
+    components[i].simplePages = 0; components[i].mediumPages = 0; components[i].complexPages = 0;
+  } else {
+    // Pages
+    if (!components[i].simplePages && !components[i].mediumPages && !components[i].complexPages) {
+      components[i].simplePages = 10; components[i].mediumPages = 30; components[i].complexPages = 10;
+      components[i].totalPagesInput = 50;
+    }
+    components[i].totalScreens = 0;
+  }
+  markUnsaved();
+  renderComponents();
+}
+
+function optimizeSection(i) {
+  components[i].optimized = true;
+  markUnsaved();
+  renderComponents();
+}
+
+function getTypeColor(type) {
+  if (type === 'Pages') return 'var(--green)';
+  if (type === 'Mobile') return 'var(--purple)';
+  return 'var(--accent)';
+}
+
+function getTypeBg(type) {
+  if (type === 'Pages') return 'var(--green-light)';
+  if (type === 'Mobile') return 'var(--purple-light)';
+  return 'var(--accent-light)';
+}
+
+function removeComponent(i) {
+  components.splice(i, 1);
+  markUnsaved();
+  renderComponents();
+}
+
+function updateField(i, field, val) {
+  components[i][field] = isNaN(val) || val === '' ? val : +val;
+  markUnsaved();
+  renderComponents();
+}
+
+function updateAutoField(field, val) {
+  if (!components[0]) components[0] = {name:'Web Pages', sectionType:'Pages', sites:1, totalScreens:0, simplePages:0, mediumPages:0, complexPages:0, totalPagesInput:0, weeks:0, addlBrowsers:0, language:'', comments:'', autoPages:0};
+  components[0][field] = isNaN(val) || val === '' ? val : +val;
+  markUnsaved();
+  renderComponents();
+}
+
+// ─── ACTIVE SECTION FILTER ───
+var activeSectionFilter = 'all'; // 'all', 'Components', 'Pages', 'Mobile'
+
+function setSectionFilter(filter) {
+  activeSectionFilter = filter;
+  // Update filter button styles
+  ['filter-all','filter-components','filter-pages','filter-mobile'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.remove('active-filter');
+  });
+  var activeId = filter === 'all' ? 'filter-all' : filter === 'Components' ? 'filter-components' : filter === 'Pages' ? 'filter-pages' : 'filter-mobile';
+  var activeEl = document.getElementById(activeId);
+  if (activeEl) activeEl.classList.add('active-filter');
+  renderComponents();
+}
+
+// Autofill pages complexity based on total pages input
+function autofillPageComplexity(i, totalInput) {
+  var total = parseInt(totalInput) || 0;
+  components[i].totalPagesInput = total;
+  components[i].simplePages = Math.round(total * 0.20);
+  components[i].mediumPages = Math.round(total * 0.60);
+  components[i].complexPages = Math.round(total * 0.20);
+  markUnsaved();
+  renderComponents();
+}
+
+function renderComponents() {
+  var el = document.getElementById('components-list');
+  el.innerHTML = '';
+
+  if (currentMode === 'automation') {
+    // Automation mode: single "Web Pages" card — read from components[0] if it exists, otherwise all blank/zero
+    var autoData = components[0] || {};
+    var c = {
+      name: 'Web Pages',
+      weeks: autoData.weeks || '',
+      addlBrowsers: autoData.addlBrowsers !== undefined ? autoData.addlBrowsers : '',
+      autoPages: autoData.autoPages || '',
+      language: autoData.language || ''
+    };
+    var res = calcAuto(parseInt(c.autoPages)||0, parseInt(c.weeks)||0, parseInt(c.addlBrowsers)||0);
+    var hasData = parseInt(c.autoPages) > 0 && parseInt(c.weeks) > 0;
+
+    var div = document.createElement('div');
+    div.className = 'comp-card';
+    div.innerHTML =
+      '<div class="comp-header">'
+        +'<div style="display:flex;align-items:center;gap:10px">'
+          +'<span style="font-size:15px;font-weight:600;color:var(--text)">Web Pages</span>'
+          +'<span class="badge" style="background:var(--amber-light);color:var(--amber)">⚡ Automation</span>'
+          +(hasData ? '<span class="badge">'+r2(res.fte)+' FTE</span>' : '')
+        +'</div>'
+      +'</div>'
+
+      +'<div class="grid3">'
+        +'<div class="field"><label for="auto-weeks">Total no. of weeks</label><input id="auto-weeks" type="number" value="'+(c.weeks||'')+'" min="1" placeholder="e.g. 4" onchange="updateAutoField(\'weeks\',this.value)" /></div>'
+        +'<div class="field"><label>Total no. of months</label><input type="text" value="'+(hasData ? r2(res.months) : '')+'" readonly aria-label="Calculated months" placeholder="—" /></div>'
+        +'<div class="field"><label for="auto-lang">Language</label><input id="auto-lang" type="text" value="'+esc(c.language)+'" placeholder="e.g. English" oninput="updateAutoField(\'language\',this.value)" /></div>'
+      +'</div>'
+
+      +'<div class="divider"></div>'
+
+      +'<div class="section-divider"><div class="section-divider-label">Automation Scope</div><div class="section-divider-line"></div></div>'
+
+      +'<div style="max-width:320px;margin-bottom:18px">'
+        +'<div class="field"><label for="auto-total-pages">Total no. of web pages to test</label>'
+        +'<input id="auto-total-pages" type="number" value="'+(c.autoPages||'')+'" min="0" placeholder="e.g. 200" '
+        +'oninput="updateAutoField(\'autoPages\',this.value)" /></div>'
+      +'</div>'
+
+      +'<div class="metrics-row">'
+        +'<div class="metric"><div class="metric-label">Total Pages</div><div class="metric-val">'+(parseInt(c.autoPages)||0)+'</div></div>'
+        +'<div class="metric"><div class="metric-label">Automation Hrs</div><div class="metric-val">'+(hasData?r0(res.grandTotal):0)+'</div><div class="metric-sub">(pages × 9h) × 20%</div></div>'
+        +'<div class="metric"><div class="metric-label">FTE Required</div><div class="metric-val">'+(hasData?r2(res.fte):0)+'</div><div class="metric-sub">at '+WEEKLY_HOURS+' hrs/wk (85%)</div></div>'
+        +'<div class="metric"><div class="metric-label">Effort (hrs)</div><div class="metric-val">'+(hasData?r2(res.effortHrs):0)+'</div><div class="metric-sub">'+(hasData?r2(res.effortPDs):0)+' PDs</div></div>'
+      +'</div>';
+
+    el.appendChild(div);
+
+    // Focus on the pages input field
+    setTimeout(function() {
+      var inp = document.getElementById('auto-total-pages');
+      if (inp) inp.focus();
+    }, 50);
+
+  } else {
+    // Manual mode: filter by activeSectionFilter
+    var filteredComponents = components.map(function(c, i) { return {c: c, i: i}; })
+      .filter(function(item) {
+        if (activeSectionFilter === 'all') return true;
+        return item.c.sectionType === activeSectionFilter;
+      });
+
+    if (filteredComponents.length === 0) {
+      var emptyDiv = document.createElement('div');
+      emptyDiv.style.cssText = 'text-align:center;padding:40px;color:var(--text-sec);font-size:13px';
+      emptyDiv.innerHTML = 'No ' + (activeSectionFilter !== 'all' ? activeSectionFilter : '') + ' sections yet. Use the Add buttons above to create one.';
+      el.appendChild(emptyDiv);
+    }
+
+    filteredComponents.forEach(function(item) {
+      var c = item.c;
+      var i = item.i;
+      var res = calc(c);
+      var isComp = c.sectionType === 'Components';
+      var isMobile = c.sectionType === 'Mobile';
+      var isPages = c.sectionType === 'Pages';
+      var typeColor = getTypeColor(c.sectionType);
+      var typeBg = getTypeBg(c.sectionType);
+
+      var div = document.createElement('div');
+      div.className = 'comp-card';
+      div.style.borderLeft = '3px solid ' + typeColor;
+
+      // ── Header — name is editable inline
+      var headerHtml =
+        '<div class="comp-header">'
+          +'<div style="display:flex;align-items:center;gap:10px">'
+            +'<input class="comp-name-input" type="text" value="'+esc(c.name)+'" aria-label="Section name" title="Click to rename" onchange="updateField('+i+',\'name\',this.value)" />'
+            +'<span style="font-size:10px;padding:3px 8px;border-radius:12px;background:'+typeBg+';color:'+typeColor+';font-weight:700">'+c.sectionType.toUpperCase()+'</span>'
+          +'</div>'
+          +'<div class="comp-header-right">'
+            + (c.optimized ? '<span style="font-size:10px;padding:3px 10px;border-radius:20px;background:var(--amber-light);color:var(--amber);font-weight:700;border:1px solid rgba(217,119,6,0.3)">⚡ Optimized −20%</span>' : '')
+            +'<button class="btn-remove" onclick="removeComponent('+i+')" aria-label="Remove this section">Remove</button>'
+          +'</div>'
+        +'</div>';
+
+      // ── Core fields
+      var coreHtml =
+        '<div class="grid3">'
+          +'<div class="field"><label>Total no. of sites</label><input type="number" value="'+c.sites+'" min="1" aria-label="Number of sites" onchange="updateField('+i+',\'sites\',this.value)" /></div>'
+          +'<div class="field"><label>Total no. of weeks</label><input type="number" value="'+c.weeks+'" min="1" aria-label="Number of weeks" onchange="updateField('+i+',\'weeks\',this.value)" /></div>'
+          +'<div class="field"><label>Total no. of months</label><input type="text" value="'+r2(res.months)+'" readonly aria-label="Calculated months" /></div>'
+          +'<div class="field"><label>Language</label><input type="text" value="'+esc(c.language||'English')+'" placeholder="e.g. English" aria-label="Language" oninput="updateField('+i+',\'language\',this.value)" /></div>'
+        +'</div>'
+        +'<div class="divider"></div>';
+
+      // ── Complexity section — differs by type
+      var complexityHtml = '';
+      if (isComp) {
+        complexityHtml =
+          '<div class="components-only-box">'
+            +'<div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:12px;letter-spacing:0.04em">🧩 Components Estimation</div>'
+            +'<div class="grid2" style="max-width:380px">'
+              +'<div class="field"><label>No. of Components</label><input type="number" value="'+(c.numComponents||0)+'" min="0" aria-label="Number of components" onchange="updateField('+i+',\'numComponents\',this.value)" /></div>'
+              +'<div class="field"><label>Hrs / Component ('+COMPONENT_HRS+'h)</label><input type="text" value="'+r0(res.initialHrs)+' hrs" readonly aria-label="Total component hours" /></div>'
+            +'</div>'
+          +'</div>';
+      } else if (isMobile) {
+        complexityHtml =
+          '<div class="section-divider"><div class="section-divider-label">Mobile Screens Estimation</div><div class="section-divider-line"></div></div>'
+          +'<div style="max-width:320px;margin-bottom:14px">'
+            +'<div class="field"><label>Total no. of screens</label>'
+            +'<input type="number" value="'+(c.totalScreens||0)+'" min="0" aria-label="Total number of screens" onchange="updateField('+i+',\'totalScreens\',this.value)" /></div>'
+            +'<div style="margin-top:6px;font-size:12px;color:var(--text-sec)">Calculation: Total screens × 6 hrs</div>'
+          +'</div>';
+      } else {
+        // Pages
+        var totalPagesVal = c.totalPagesInput || (c.simplePages + c.mediumPages + c.complexPages) || 0;
+        complexityHtml =
+          '<div class="section-divider"><div class="section-divider-label">Pages Estimation</div><div class="section-divider-line"></div></div>'
+          +'<div style="max-width:320px;margin-bottom:16px">'
+            +'<div class="field"><label>Total no. of screens / pages</label>'
+            +'<input type="number" id="pages-total-'+i+'" value="'+totalPagesVal+'" min="0" aria-label="Total number of pages" '
+            +'oninput="components['+i+'].totalPagesInput=parseInt(this.value)||0;markUnsaved();" '
+            +'onblur="autofillPageComplexity('+i+',this.value)" /></div>'
+            +'<div style="margin-top:6px;font-size:11px;color:var(--text-sec)">Auto-fills: Simple=20%, Medium=60%, Complex=20%</div>'
+          +'</div>'
+          +'<div class="complexity-grid">'
+            +'<div class="complexity-box simple-col">'
+              +'<div class="complexity-title" style="color:var(--green)">Simple Pages</div>'
+              +'<div class="complexity-formula">'+SIMPLE_HRS+' hrs × page</div>'
+              +'<div class="field"><label>No. of simple pages</label><input type="number" value="'+c.simplePages+'" min="0" aria-label="Number of simple pages" onchange="updateField('+i+',\'simplePages\',this.value)" /></div>'
+              +'<div class="complexity-total">'+r0(res.simpleHrs)+' hrs</div>'
+            +'</div>'
+            +'<div class="complexity-box medium-col">'
+              +'<div class="complexity-title" style="color:var(--blue)">Medium Pages</div>'
+              +'<div class="complexity-formula">'+MEDIUM_HRS+' hrs × page</div>'
+              +'<div class="field"><label>No. of medium pages</label><input type="number" value="'+c.mediumPages+'" min="0" aria-label="Number of medium pages" onchange="updateField('+i+',\'mediumPages\',this.value)" /></div>'
+              +'<div class="complexity-total">'+r0(res.mediumHrs)+' hrs</div>'
+            +'</div>'
+            +'<div class="complexity-box complex-col">'
+              +'<div class="complexity-title" style="color:var(--red)">Complex Pages</div>'
+              +'<div class="complexity-formula">'+COMPLEX_HRS+' hrs × page</div>'
+              +'<div class="field"><label>No. of complex pages</label><input type="number" value="'+c.complexPages+'" min="0" aria-label="Number of complex pages" onchange="updateField('+i+',\'complexPages\',this.value)" /></div>'
+              +'<div class="complexity-total">'+r0(res.complexHrs)+' hrs</div>'
+            +'</div>'
+          +'</div>';
+      }
+
+      // ── Metrics row
+      var totalLabel = isComp ? 'Components' : isMobile ? 'Screens' : 'Pages';
+      var metricsHtml =
+        '<div class="metrics-row" style="margin-top:14px">'
+          +'<div class="metric"><div class="metric-label">Total '+totalLabel+'</div><div class="metric-val">'+res.totalPages+'</div></div>'
+          +'<div class="metric"><div class="metric-label">Initial Test Hrs</div><div class="metric-val">'+r0(res.initialHrs)+'</div><div class="metric-sub">'+(c.optimized?'After 20% optimization':'base estimate')+'</div></div>'
+          +'<div class="metric"><div class="metric-label">Total Hrs</div><div class="metric-val">'+r0(res.grandTotal)+'</div><div class="metric-sub">incl. '+c.addlBrowsers+' addl browser(s)</div></div>'
+          +'<div class="metric"><div class="metric-label">Effort (hrs)</div><div class="metric-val">'+r2(res.effortHrs)+'</div><div class="metric-sub">'+r2(res.effortPDs)+' PDs</div></div>'
+        +'</div>';
+
+      // ── FTE Details Section
+      var fteHtml =
+        '<div class="fte-details-section">'
+          +'<div class="fte-details-title">FTE Details</div>'
+          +'<div class="fte-grid">'
+            +'<div class="fte-stat"><div class="fte-stat-val">'+r2(res.fte)+'</div><div class="fte-stat-label">FTE Required</div></div>'
+            +'<div class="fte-stat"><div class="fte-stat-val">'+r2(res.months)+' mo</div><div class="fte-stat-label">Duration</div></div>'
+            +'<div class="fte-stat"><div class="fte-stat-val">'+WEEKLY_HOURS+'h</div><div class="fte-stat-label">Hrs/Week (85%)</div></div>'
+          +'</div>'
+        +'</div>';
+
+      // ── Additional section — Pages: only browsers; Components/Mobile: only browsers
+      var addlTitle = isMobile ? 'Additional Browsers' : isPages ? 'Additional Browsers' : 'Additional Browsers';
+      var addlHtml =
+        '<div class="addl-section" style="margin-top:14px">'
+          +'<div class="addl-title">'+addlTitle+'</div>'
+          +'<div style="max-width:200px">'
+            +'<div class="field"><label># Additional Browsers</label><input type="number" value="'+c.addlBrowsers+'" min="0" aria-label="Number of additional browsers" onchange="updateField('+i+',\'addlBrowsers\',this.value)" /></div>'
+          +'</div>'
+        +'</div>';
+
+      // ── Comments + Optimize button
+      var footerHtml =
+        '<div style="display:flex;align-items:flex-end;gap:12px;margin-top:14px;flex-wrap:wrap">'
+          +'<div class="field" style="flex:1;min-width:200px"><label>Comments</label><input type="text" value="'+esc(c.comments||'')+'" placeholder="Optional notes..." aria-label="Comments" onchange="updateField('+i+',\'comments\',this.value)" /></div>'
+          +(c.optimized
+            ? '<div style="font-size:12px;color:var(--amber);font-weight:600;padding-bottom:9px">⚡ Further Optimized (−20% applied)</div>'
+            : '<button class="btn-optimize" onclick="optimizeSection('+i+')" title="Reduce effort by 20%" aria-label="Apply 20% optimization">'
+                +'<svg width="13" height="13" viewBox="0 0 13 13" fill="none" aria-hidden="true"><path d="M6.5 1L8 5h4l-3.2 2.3 1.2 4L6.5 9 3.5 11.3l1.2-4L1.5 5h4z" fill="#fff"/></svg>'
+                +'Further Optimize (−20%)'
+              +'</button>'
+          )
+        +'</div>';
+
+      div.innerHTML = headerHtml + coreHtml + complexityHtml + metricsHtml + fteHtml + addlHtml + footerHtml;
+      el.appendChild(div);
+    });
+  }
+}
+
+// ─── SUMMARY ───
+function renderSummary() {
+  var tbody = document.getElementById('summary-body');
+  var autoTbody = document.getElementById('auto-summary-body');
+  var autoCard = document.getElementById('auto-summary-card');
+  var scope = document.getElementById('scope-type').value;
+  var lang = document.getElementById('language').value || 'English';
+  tbody.innerHTML = '';
+  autoTbody.innerHTML = '';
+  var totHrs = 0, totPDs = 0;
+  var autoTotHrs = 0, autoTotPDs = 0;
+
+  // Determine if automation should be shown:
+  // Only for automation mode OR if there are Pages sections (web pages only)
+  var hasWebPages = currentMode === 'automation' || components.some(function(c) { return c.sectionType === 'Pages'; });
+
+  // Manual table - always show all components
+  components.forEach(function(c) {
+    var res = calc(c);
+    totHrs += res.effortHrs;
+    totPDs += res.effortPDs;
+    var compLang = c.language || lang;
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>'+esc(c.name)+'</td><td>'+scope+'</td><td>'+esc(compLang)+'</td>'
+      +'<td>'+(c.sectionType==='Components'?'—':c.sectionType==='Mobile'?'—':c.simplePages)+'</td>'
+      +'<td>'+(c.sectionType==='Components'?'—':c.sectionType==='Mobile'?'—':c.mediumPages)+'</td>'
+      +'<td>'+(c.sectionType==='Components'?'—':c.sectionType==='Mobile'?'—':c.complexPages)+'</td>'
+      +'<td>'+res.totalPages+'</td><td>'+(c.addlBrowsers+1)+'</td>'
+      +'<td>'+r2(res.fte)+'</td><td>'+r2(res.months)+' mo</td>'
+      +'<td>'+r2(res.effortHrs)+'</td><td>'+r2(res.effortPDs)+'</td>';
+    tbody.appendChild(tr);
+  });
+
+  var tot = document.createElement('tr');
+  tot.className = 'total-row';
+  tot.innerHTML = '<td colspan="10" style="text-align:right;color:var(--text-sec);font-size:11px;letter-spacing:0.05em;text-transform:uppercase">Total Manual Effort</td><td>'+r2(totHrs)+'</td><td>'+r2(totPDs)+'</td>';
+  tbody.appendChild(tot);
+
+  // Automation table — only for web Pages sections (not Components or Mobile)
+  if (hasWebPages) {
+    var webPageComponents = currentMode === 'automation'
+      ? components
+      : components.filter(function(c) { return c.sectionType === 'Pages'; });
+
+    webPageComponents.forEach(function(c) {
+      var totalPgs = currentMode === 'automation'
+        ? (c.autoPages || 0)
+        : (c.simplePages + c.mediumPages + c.complexPages);
+      var autoRes = calcAuto(totalPgs, c.weeks, c.addlBrowsers);
+      autoTotHrs += autoRes.effortHrs;
+      autoTotPDs += autoRes.effortPDs;
+      var compLang = c.language || lang;
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td>'+esc(c.name)+'</td><td>Pages</td><td>'+esc(compLang)+'</td>'
+        +'<td>'+totalPgs+'</td>'
+        +'<td>'+r0(autoRes.grandTotal)+'</td>'
+        +'<td>'+r2(autoRes.fte)+'</td><td>'+r2(autoRes.months)+' mo</td>'
+        +'<td>'+r2(autoRes.effortHrs)+'</td><td>'+r2(autoRes.effortPDs)+'</td>';
+      autoTbody.appendChild(tr);
+    });
+
+    var autoTot = document.createElement('tr');
+    autoTot.className = 'total-row';
+    autoTot.innerHTML = '<td colspan="7" style="text-align:right;color:var(--text-sec);font-size:11px;letter-spacing:0.05em;text-transform:uppercase">Total Automation Effort</td><td>'+r2(autoTotHrs)+'</td><td>'+r2(autoTotPDs)+'</td>';
+    autoTbody.appendChild(autoTot);
+
+    autoCard.style.display = 'block';
+  } else {
+    autoCard.style.display = 'none';
+  }
+
+  var totalFTE = r2(components.reduce(function(s, c) { return s + calc(c).fte; }, 0));
+
+  var metricsHtml =
+    '<div class="metric"><div class="metric-label">Sections</div><div class="metric-val">'+components.length+'</div></div>'
+    +'<div class="metric"><div class="metric-label">Manual Effort (hrs)</div><div class="metric-val">'+r2(totHrs)+'</div></div>'
+    +'<div class="metric"><div class="metric-label">Manual Effort (PDs)</div><div class="metric-val">'+r2(totPDs)+'</div></div>'
+    +(hasWebPages ? '<div class="metric"><div class="metric-label">Automation Effort (hrs)</div><div class="metric-val">'+r2(autoTotHrs)+'</div></div>' : '')
+    +'<div class="metric"><div class="metric-label">Total FTE</div><div class="metric-val">'+totalFTE+'</div></div>';
+  document.getElementById('summary-metrics').innerHTML = metricsHtml;
+}
+
+// ─── GET SCOPE DATA ───
+function getScopeData() {
+  return {
+    pocName: document.getElementById('poc-name').value,
+    pocEmail: document.getElementById('poc-email').value,
+    scopeType: document.getElementById('scope-type').value,
+    appType: document.getElementById('app-type').value,
+    devices: document.getElementById('devices').value,
+    osBrowser: document.getElementById('os-browser').value,
+    siteNos: document.getElementById('site-nos').value,
+    uniquePages: document.getElementById('unique-pages').value,
+    wcagStandard: document.getElementById('wcag-standard').value,
+    language: document.getElementById('language').value,
+    durationWeeks: document.getElementById('duration-weeks').value,
+    methodology: document.getElementById('methodology').value
+  };
+}
+
+function loadScopeData(d) {
+  document.getElementById('poc-name').value = d.pocName || '';
+  document.getElementById('poc-email').value = d.pocEmail || '';
+  document.getElementById('scope-type').value = d.scopeType || 'Web';
+  document.getElementById('app-type').value = d.appType || '';
+  document.getElementById('devices').value = d.devices || '';
+  document.getElementById('os-browser').value = d.osBrowser || '';
+  document.getElementById('site-nos').value = d.siteNos || '1';
+  document.getElementById('unique-pages').value = d.uniquePages || '';
+  document.getElementById('wcag-standard').value = d.wcagStandard || 'WCAG 2.2 A & AA';
+  document.getElementById('language').value = d.language || 'English';
+  document.getElementById('duration-weeks').value = d.durationWeeks || '';
+  document.getElementById('methodology').value = d.methodology || 'Manual Audit';
+}
+
+// ─── HISTORY ───
+function saveToLocalStorage() {
+  localStorage.setItem('a11y_estimations', JSON.stringify(estimations));
+}
+
+function renderHistoryList() {
+  var el = document.getElementById('history-list');
+  var msg = document.getElementById('no-history-msg');
+  el.innerHTML = '';
+  if (estimations.length === 0) {
+    el.appendChild(msg);
+    msg.style.display = 'block';
+    return;
+  }
+  estimations.slice().reverse().forEach(function(est, ri) {
+    var i = estimations.length - 1 - ri;
+    var item = document.createElement('div');
+    item.className = 'history-item' + (currentEstId === est.id ? ' active' : '');
+    item.onclick = function() { loadEstimation(i); };
+    item.innerHTML =
+      '<div class="hist-name">'+esc(est.name)+'</div>'
+      +'<div class="hist-meta">'+est.date+(est.createdBy ? ' · '+esc(est.createdBy) : '')+'</div>'
+      +'<button class="hist-delete" onclick="event.stopPropagation();deleteEstimation('+i+')" title="Delete">✕</button>';
+    el.appendChild(item);
+  });
+}
+
+function loadEstimation(i) {
+  var est = estimations[i];
+  currentEstId = est.id;
+  loadScopeData(est.scope);
+  components = JSON.parse(JSON.stringify(est.components));
+  isUnsaved = false;
+  document.getElementById('unsaved-dot').style.display = 'none';
+  document.getElementById('topbar-title').textContent = est.name;
+  document.getElementById('topbar-sub').textContent = ' — ' + est.date;
+  renderComponents();
+  renderHistoryList();
+  switchTab('scope');
+}
+
+function deleteEstimation(i) {
+  var est = estimations[i];
+  if (!confirm('Are you sure you want to delete the estimation "' + est.name + '"? This action cannot be undone.')) return;
+  if (currentEstId === est.id) {
+    currentEstId = null;
+    document.getElementById('topbar-title').textContent = 'New Estimation';
+    document.getElementById('topbar-sub').textContent = '';
+  }
+  estimations.splice(i, 1);
+  saveToLocalStorage();
+  renderHistoryList();
+}
+
+// ─── SAVE ───
+function saveEstimation() {
+  if (currentEstId) {
+    // Update existing
+    var idx = estimations.findIndex(e => e.id === currentEstId);
+    if (idx > -1) {
+      estimations[idx].scope = getScopeData();
+      estimations[idx].components = JSON.parse(JSON.stringify(components));
+      estimations[idx].date = new Date().toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric'});
+      saveToLocalStorage();
+      renderHistoryList();
+      showSaveBanner('Estimation updated successfully.');
+      isUnsaved = false;
+      document.getElementById('unsaved-dot').style.display = 'none';
+      return;
+    }
+  }
+  // New save — prompt for name + creator details
+  var appType = document.getElementById('app-type').value;
+  document.getElementById('modal-est-name').value = appType || '';
+  document.getElementById('modal-created-by').value = '';
+  document.getElementById('modal-created-email').value = '';
+  // Clear any previous error states
+  ['modal-est-name','modal-created-by','modal-created-email'].forEach(clearFieldError);
+  document.getElementById('save-modal').classList.add('open');
+  setTimeout(() => document.getElementById('modal-est-name').focus(), 50);
+}
+
+function confirmSave() {
+  var name = document.getElementById('modal-est-name').value.trim();
+  var createdBy = document.getElementById('modal-created-by').value.trim();
+  var createdEmail = document.getElementById('modal-created-email').value.trim();
+
+  // Validate all fields
+  var valid = true;
+  if (!name) { showFieldError('modal-est-name', 'err-est-name'); valid = false; }
+  if (!createdBy) { showFieldError('modal-created-by', 'err-created-by'); valid = false; }
+  if (!createdEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(createdEmail)) {
+    showFieldError('modal-created-email', 'err-created-email'); valid = false;
+  }
+  if (!valid) return;
+
+  var id = 'est_' + Date.now();
+  var date = new Date().toLocaleDateString('en-GB', {day:'numeric', month:'short', year:'numeric'});
+  estimations.push({
+    id: id,
+    name: name,
+    createdBy: createdBy,
+    createdEmail: createdEmail,
+    date: date,
+    scope: getScopeData(),
+    components: JSON.parse(JSON.stringify(components))
+  });
+  currentEstId = id;
+  saveToLocalStorage();
+  renderHistoryList();
+  closeModal();
+  showSaveBanner('Estimation "' + name + '" saved.');
+  document.getElementById('topbar-title').textContent = name;
+  document.getElementById('topbar-sub').textContent = ' — ' + date;
+  isUnsaved = false;
+  document.getElementById('unsaved-dot').style.display = 'none';
+  if (pendingNewAction) { pendingNewAction(); pendingNewAction = null; }
+}
+
+function showFieldError(inputId, errId) {
+  var input = document.getElementById(inputId);
+  var err = document.getElementById(errId);
+  if (input) input.classList.add('input-error');
+  if (err) err.style.display = 'block';
+}
+
+function clearFieldError(inputId) {
+  var input = document.getElementById(inputId);
+  if (!input) return;
+  input.classList.remove('input-error');
+  // Derive error id from input id
+  var errMap = {
+    'modal-est-name': 'err-est-name',
+    'modal-created-by': 'err-created-by',
+    'modal-created-email': 'err-created-email'
+  };
+  var errEl = document.getElementById(errMap[inputId]);
+  if (errEl) errEl.style.display = 'none';
+}
+
+function closeModal() {
+  document.getElementById('save-modal').classList.remove('open');
+  ['modal-est-name','modal-created-by','modal-created-email'].forEach(clearFieldError);
+  pendingNewAction = null;
+}
+
+function showSaveBanner(msg) {
+  var b = document.getElementById('save-banner');
+  document.getElementById('save-banner-msg').textContent = msg;
+  b.style.display = 'flex';
+  setTimeout(() => { b.style.display = 'none'; }, 3000);
+}
+
+// ─── NEW ESTIMATION ───
+function newEstimation() {
+  if (isUnsaved) {
+    document.getElementById('new-modal').classList.add('open');
+  } else {
+    startFreshEstimation();
+  }
+}
+
+function closeNewModal() {
+  document.getElementById('new-modal').classList.remove('open');
+}
+
+function discardAndNew() {
+  closeNewModal();
+  startFreshEstimation();
+}
+
+function saveAndNew() {
+  closeNewModal();
+  pendingNewAction = startFreshEstimation;
+  saveEstimation();
+}
+
+function startFreshEstimation() {
+  currentEstId = null;
+  isUnsaved = false;
+  document.getElementById('unsaved-dot').style.display = 'none';
+  document.getElementById('topbar-title').textContent = 'New Estimation';
+  document.getElementById('topbar-sub').textContent = '';
+  // Reset scope to all blanks/defaults
+  loadScopeData({});
+  // Reset mode to manual
+  currentMode = 'manual';
+  setMode('manual');
+  // Reset components to completely empty — user must add sections manually
+  components = [];
+  activeSectionFilter = 'all';
+  renderComponents();
+  renderHistoryList();
+  switchTab('scope');
+}
+
+// ─── EXPORT ───
+function exportExcel() {
+  var scope = getScopeData();
+  var wb = XLSX.utils.book_new();
+  var lang = scope.language || 'English';
+
+  // ── Helpers for cell styling
+  function hdrCell(v) { return {v: v, t:'s', s:{font:{bold:true,color:{rgb:'FFFFFF'}}, fill:{fgColor:{rgb:'1A1916'}}, alignment:{horizontal:'center',wrapText:true}, border:{top:{style:'thin',color:{rgb:'000000'}},bottom:{style:'thin',color:{rgb:'000000'}},left:{style:'thin',color:{rgb:'000000'}},right:{style:'thin',color:{rgb:'000000'}}}}}; }
+  function labelCell(v) { return {v: v, t:'s', s:{font:{bold:true}, fill:{fgColor:{rgb:'EAF1FA'}}, border:{top:{style:'thin',color:{rgb:'CCCCCC'}},bottom:{style:'thin',color:{rgb:'CCCCCC'}},left:{style:'thin',color:{rgb:'CCCCCC'}},right:{style:'thin',color:{rgb:'CCCCCC'}}}}}; }
+  function valCell(v,bold) { return {v: v, t: typeof v==='number'?'n':'s', s:{font:{bold:!!bold}, alignment:{wrapText:true}, border:{top:{style:'thin',color:{rgb:'DDDDDD'}},bottom:{style:'thin',color:{rgb:'DDDDDD'}},left:{style:'thin',color:{rgb:'DDDDDD'}},right:{style:'thin',color:{rgb:'DDDDDD'}}}}}; }
+  function totalCell(v) { return {v: v, t: typeof v==='number'?'n':'s', s:{font:{bold:true}, fill:{fgColor:{rgb:'F0EFEC'}}, border:{top:{style:'medium',color:{rgb:'888888'}},bottom:{style:'medium',color:{rgb:'888888'}},left:{style:'thin',color:{rgb:'CCCCCC'}},right:{style:'thin',color:{rgb:'CCCCCC'}}}}}; }
+  function accentCell(v) { return {v: v, t:'s', s:{font:{bold:true,color:{rgb:'2A6EBB'}}, fill:{fgColor:{rgb:'EAF1FA'}}, border:{top:{style:'thin',color:{rgb:'CCCCCC'}},bottom:{style:'thin',color:{rgb:'CCCCCC'}},left:{style:'thin',color:{rgb:'CCCCCC'}},right:{style:'thin',color:{rgb:'CCCCCC'}}}}}; }
+
+  // ── Sheet 1: Scope ──
+  var scopeRows = [
+    [hdrCell('ACCESSIBILITY TESTING ESTIMATOR — SCOPE'), {v:'',s:{fill:{fgColor:{rgb:'1A1916'}}}}],
+    [{v:'',t:'s'}, {v:'',t:'s'}],
+    [labelCell('POC Name'), valCell(scope.pocName||'')],
+    [labelCell('POC Email'), valCell(scope.pocEmail||'')],
+    [{v:'',t:'s'}, {v:'',t:'s'}],
+    [labelCell('Scope / Device'), valCell(scope.scopeType||'')],
+    [labelCell('Type of Application'), valCell(scope.appType||'')],
+    [labelCell('Devices'), valCell(scope.devices||'')],
+    [labelCell('OS / Browser for Audit'), valCell(scope.osBrowser||'')],
+    [labelCell('# Site Numbers'), valCell(+scope.siteNos||1)],
+    [labelCell('Unique Pages to be Tested'), valCell(scope.uniquePages||'')],
+    [labelCell('Standard to be Audited'), valCell(scope.wcagStandard||'')],
+    [labelCell('Language'), valCell(scope.language||'English')],
+    [labelCell('Duration (Weeks)'), valCell(scope.durationWeeks||'')],
+    [labelCell('Methodology'), valCell(scope.methodology||'')],
+  ];
+  var wsScope = XLSX.utils.aoa_to_sheet(scopeRows);
+  wsScope['!cols'] = [{wch:32},{wch:40}];
+  wsScope['!merges'] = [{s:{r:0,c:0},e:{r:0,c:1}}];
+  XLSX.utils.book_append_sheet(wb, wsScope, 'Scope');
+
+  // ── Sheet 2: Estimations ──
+  var manualHeaders = ['Section Name','Type','Language','# Sites','# Weeks','# Months','No. of Items','Initial Test Hrs','# Addl Browsers','Total Hrs','FTE','Effort (hrs)','Effort (PDs)','Comments'];
+  var estRows = [
+    [hdrCell('MANUAL EFFORT ESTIMATION')].concat(Array(manualHeaders.length-1).fill({v:'',s:{fill:{fgColor:{rgb:'1A1916'}}}})),
+    manualHeaders.map(hdrCell)
+  ];
+
+  components.forEach(function(c) {
+    var res = calc(c);
+    var numItems = c.sectionType==='Components' ? (c.numComponents||0) : c.sectionType==='Mobile' ? (c.totalScreens||0) : res.totalPages;
+    estRows.push([
+      valCell(c.name), valCell(c.sectionType), valCell(c.language||lang),
+      valCell(c.sites), valCell(c.weeks), valCell(r2(res.months)),
+      valCell(numItems), valCell(r0(res.initialHrs)),
+      valCell(c.addlBrowsers), valCell(r0(res.grandTotal)),
+      valCell(r2(res.fte)), valCell(r2(res.effortHrs)), valCell(r2(res.effortPDs)),
+      valCell(c.comments||'')
+    ]);
+  });
+
+  var manTotHrs = components.reduce(function(s,c){return s+calc(c).effortHrs;},0);
+  var manTotPDs = components.reduce(function(s,c){return s+calc(c).effortPDs;},0);
+  var totalRow = Array(manualHeaders.length).fill(totalCell(''));
+  totalRow[0] = totalCell('TOTAL');
+  totalRow[11] = totalCell(r2(manTotHrs));
+  totalRow[12] = totalCell(r2(manTotPDs));
+  estRows.push(totalRow);
+
+  // Automation section — only for web Pages (not Components or Mobile)
+  var webPageSections = currentMode === 'automation'
+    ? components
+    : components.filter(function(c) { return c.sectionType === 'Pages'; });
+  var hasWebPagesForExport = webPageSections.length > 0;
+
+  if (hasWebPagesForExport) {
+    estRows.push([{v:'',t:'s'}]);
+    var autoHeaders = ['Section Name','Type','Language','Total Web Pages','Auto Hrs (20%)','FTE','Duration (mo)','Effort (hrs)','Effort (PDs)'];
+    estRows.push([hdrCell('AUTOMATION EFFORT ESTIMATION — WEB PAGES ONLY')].concat(Array(autoHeaders.length-1).fill({v:'',s:{fill:{fgColor:{rgb:'D97706'}}}})));
+    estRows.push(autoHeaders.map(function(h){return {v:h,t:'s',s:{font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'D97706'}},alignment:{horizontal:'center'},border:{top:{style:'thin',color:{rgb:'000000'}},bottom:{style:'thin',color:{rgb:'000000'}},left:{style:'thin',color:{rgb:'000000'}},right:{style:'thin',color:{rgb:'000000'}}}}};}));
+
+    var autoTotHrs2 = 0, autoTotPDs2 = 0;
+    webPageSections.forEach(function(c) {
+      var totalPgs = currentMode === 'automation' ? (c.autoPages||0) : (c.simplePages+c.mediumPages+c.complexPages);
+      var ar = calcAuto(totalPgs, c.weeks, c.addlBrowsers);
+      autoTotHrs2 += ar.effortHrs; autoTotPDs2 += ar.effortPDs;
+      estRows.push([valCell(c.name), valCell('Pages'), valCell(c.language||lang), valCell(totalPgs), valCell(r0(ar.grandTotal)), valCell(r2(ar.fte)), valCell(r2(ar.months)), valCell(r2(ar.effortHrs)), valCell(r2(ar.effortPDs))]);
+    });
+    var autoTotRow = Array(autoHeaders.length).fill(totalCell(''));
+    autoTotRow[0] = totalCell('TOTAL'); autoTotRow[7] = totalCell(r2(autoTotHrs2)); autoTotRow[8] = totalCell(r2(autoTotPDs2));
+    estRows.push(autoTotRow);
+  }
+
+  var wsEst = XLSX.utils.aoa_to_sheet(estRows);
+  wsEst['!cols'] = [{wch:20},{wch:12},{wch:10},{wch:8},{wch:8},{wch:10},{wch:12},{wch:14},{wch:14},{wch:12},{wch:8},{wch:12},{wch:12},{wch:20}];
+  wsEst['!merges'] = [{s:{r:0,c:0},e:{r:0,c:manualHeaders.length-1}}];
+  XLSX.utils.book_append_sheet(wb, wsEst, 'Estimations');
+
+  // ── Sheet 3: Summary ──
+  var hasWebPagesSum = currentMode === 'automation' || components.some(function(c){ return c.sectionType==='Pages'; });
+  var sumHeaders = hasWebPagesSum
+    ? ['Section','Type','Language','Simple','Medium','Complex','Total Items','Browsers','FTE','Duration (mo)','Manual Hrs','Manual PDs','Auto Hrs','Auto PDs']
+    : ['Section','Type','Language','Simple','Medium','Complex','Total Items','Browsers','FTE','Duration (mo)','Manual Hrs','Manual PDs'];
+  var sumRows = [
+    [hdrCell('ACCESSIBILITY TESTING — SUMMARY')].concat(Array(sumHeaders.length-1).fill({v:'',s:{fill:{fgColor:{rgb:'1A1916'}}}})),
+    sumHeaders.map(hdrCell)
+  ];
+
+  var sTotManHrs=0,sTotManPDs=0,sTotAutoHrs=0,sTotAutoPDs=0;
+  components.forEach(function(c) {
+    var res = calc(c);
+    var totalPgs = c.sectionType==='Components'?(c.numComponents||0):c.sectionType==='Mobile'?(c.totalScreens||0):(c.simplePages+c.mediumPages+c.complexPages);
+    sTotManHrs+=res.effortHrs; sTotManPDs+=res.effortPDs;
+    var row = [
+      valCell(c.name), valCell(c.sectionType), valCell(c.language||lang),
+      valCell(c.sectionType==='Pages'?c.simplePages:'—'),
+      valCell(c.sectionType==='Pages'?c.mediumPages:'—'),
+      valCell(c.sectionType==='Pages'?c.complexPages:'—'),
+      valCell(totalPgs), valCell(c.addlBrowsers+1),
+      valCell(r2(res.fte)), valCell(r2(res.months)),
+      valCell(r2(res.effortHrs)), valCell(r2(res.effortPDs))
+    ];
+    if (hasWebPagesSum) {
+      if (c.sectionType === 'Pages') {
+        var ar = calcAuto(totalPgs, c.weeks, c.addlBrowsers);
+        sTotAutoHrs+=ar.effortHrs; sTotAutoPDs+=ar.effortPDs;
+        row.push(valCell(r2(ar.effortHrs)), valCell(r2(ar.effortPDs)));
+      } else {
+        row.push(valCell('—'), valCell('—'));
+      }
+    }
+    sumRows.push(row);
+  });
+
+  var sTotRow = Array(sumHeaders.length).fill(totalCell(''));
+  sTotRow[0]=totalCell('GRAND TOTAL');
+  sTotRow[10]=totalCell(r2(sTotManHrs)); sTotRow[11]=totalCell(r2(sTotManPDs));
+  if (hasWebPagesSum) { sTotRow[12]=totalCell(r2(sTotAutoHrs)); sTotRow[13]=totalCell(r2(sTotAutoPDs)); }
+  sumRows.push(sTotRow);
+
+  var wsSum = XLSX.utils.aoa_to_sheet(sumRows);
+  wsSum['!cols'] = [{wch:20},{wch:12},{wch:10},{wch:8},{wch:8},{wch:8},{wch:12},{wch:10},{wch:8},{wch:12},{wch:12},{wch:12},{wch:12},{wch:12}];
+  wsSum['!merges'] = [{s:{r:0,c:0},e:{r:0,c:sumHeaders.length-1}}];
+  XLSX.utils.book_append_sheet(wb, wsSum, 'Summary');
+
+  var fileName = (document.getElementById('topbar-title').textContent || 'Accessibility_Estimations').replace(/[^a-zA-Z0-9_\- ]/g,'') + '.xlsx';
+  XLSX.writeFile(wb, fileName);
+  var s = document.getElementById('export-status');
+  s.style.display = 'inline';
+  setTimeout(function() { s.style.display = 'none'; }, 3000);
+}
+
+// ─── INIT ───
+loadScopeData({});
+renderComponents();
+renderHistoryList();
+</script>
+</body>
+</html>
